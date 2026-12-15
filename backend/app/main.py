@@ -18,9 +18,11 @@ from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.db.session import dispose_db_engine, init_db_engine
 from app.llm.gateway import LLMGateway
+from app.memory.retrieval import MemoryRetriever
 from app.observability.langsmith import configure_langsmith
 from app.rag.vector_store import ChromaVectorStore
 from app.tools.bootstrap import build_default_tool_registry
+from app.workers.tasks import dispatch_memory_extraction
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +42,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.vector_store = ChromaVectorStore(cfg)
         app.state.tool_registry = build_default_tool_registry(cfg, app.state.vector_store)
         app.state.document_task_dispatcher = None
+        app.state.memory_retriever = MemoryRetriever()
+        app.state.post_turn_hook = dispatch_memory_extraction
 
         checkpointer_manager = create_checkpointer_manager(cfg)
         app.state.checkpointer_manager = checkpointer_manager
@@ -51,9 +55,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 type(exc).__name__,
             )
             app.state.checkpointer = None
-
-        app.state.memory_retriever = None
-        app.state.post_turn_hook = None
 
         logger.info("Nexus AI backend started (env=%s)", cfg.app_env)
         try:
