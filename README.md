@@ -1,34 +1,209 @@
-# Nexus AI
+# Nexus AI — P0 Conversational AI Platform
 
-A production-inspired conversational AI platform with agentic capabilities, persistent conversations, document RAG, and long-term user memory.
+Nexus AI is a production-inspired, provider-independent conversational AI platform featuring LangGraph agent orchestration, LiteLLM model routing, Server-Sent Events (SSE) streaming, document RAG with citations, and structured persistent user memory.
 
-## Architecture Overview (P0)
+---
 
-Nexus AI uses a **modular monolith** architecture with LiteLLM running as a dedicated LLM gateway service:
+## Architecture Overview
 
-- **Backend**: FastAPI (Python 3.12, async SQLAlchemy 2.x, Alembic)
-- **LLM Gateway**: LiteLLM Proxy (OpenAI-compatible API, Groq provider, internal aliases `nexus-chat`, `nexus-fast`, `nexus-reasoning`)
-- **Agent Orchestration**: LangGraph with PostgreSQL-backed checkpoints
-- **Database**: PostgreSQL (source of truth for users, conversations, messages, documents, user memories, and LangGraph checkpoints)
-- **Cache & Broker**: Redis + Celery
-- **Vector Store & RAG**: ChromaDB + LangChain
-- **Web Search**: Tavily
-- **Observability**: LangSmith
-- **Frontend**: Next.js + TypeScript
+Nexus AI follows a **modular monolith** architecture with **LiteLLM Proxy** deployed as a dedicated gateway service:
 
-## Quick Start (Milestone 1 Foundation)
+```text
+┌───────────────────┐        SSE / REST        ┌──────────────────────────────────┐
+│  Next.js Frontend │ ───────────────────────▶ │      FastAPI Modular Monolith    │
+│   (Port 3000)     │ ◀─────────────────────── │           (Port 8000)            │
+└───────────────────┘                          │  - JWT Auth & User Isolation     │
+                                               │  - LangGraph Single-Agent Graph  │
+                                               │  - Tool Registry & Prompt Guard  │
+                                               │  - Memory Manager & Retrieval    │
+                                               └───────┬──────┬──────┬──────┬─────┘
+                                                       │      │      │      │
+                         ┌─────────────────────────────┘      │      │      └───────────────────┐
+                         ▼                                    ▼      ▼                          ▼
+                ┌─────────────────┐                  ┌──────────┐  ┌──────────┐      ┌─────────────────────┐
+                │  LiteLLM Proxy  │                  │PostgreSQL│  │  Redis   │      │      ChromaDB       │
+                │  (OpenAI API)   │                  │  Source  │  │  Cache & │      │  User-Isolated RAG  │
+                │  nexus-chat /   │                  │ of Truth │  │  Celery  │      │     Embeddings      │
+                │  nexus-fast /   │                  │ + LG     │  │  Broker  │      └──────────▲──────────┘
+                │ nexus-reasoning │                  │Checkpts  │  └────┬─────┘                 │
+                └────────┬────────┘                  └────▲─────┘       │                       │
+                         │                                │             ▼                       │
+                         ▼                                │      ┌────────────────┐             │
+                 ┌──────────────┐                         └──────│ Celery Worker  │─────────────┘
+                 │ Groq (via    │                                │ - Doc Ingest   │
+                 │ Gateway Only)│                                │ - Memory Extr. │
+                 └──────────────┘                                └────────────────┘
+```
 
-1. Copy `.env.example` to `.env` and fill in your API keys and secrets.
-2. Backend local setup:
-   ```bash
-   cd backend
-   uv venv .venv --python 3.12
-   uv pip install --python .venv/bin/python -r requirements-dev.txt
-   .venv/bin/alembic upgrade head
-   .venv/bin/uvicorn app.main:app --reload --port 8000
-   ```
-3. Run tests:
-   ```bash
-   cd backend
-   .venv/bin/pytest -v
-   ```
+### Core Components
+
+| Component | Technology | Responsibility |
+|---|---|---|
+| Frontend | Next.js 15, TypeScript, Tailwind CSS | Responsive ChatGPT-like UI, SSE streaming, Markdown/code highlighting, citations, document & memory controls |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2.x (async) | Auth, REST APIs, SSE streaming, LangGraph orchestration, tool registry |
+| LLM Gateway | LiteLLM Proxy (`gateway/config.yaml`) | Provider abstraction (Groq), aliases (`nexus-chat`, `nexus-fast`, `nexus-reasoning`), retries, fallbacks, restricted virtual key |
+| Agent Engine | LangGraph + `langgraph-checkpoint-postgres` | Single-agent typed state graph with PostgreSQL checkpoint persistence |
+| Database | PostgreSQL 16 + Alembic | Source of truth for users, conversations, messages, documents, user memories, and LangGraph checkpoints |
+| Cache / Jobs | Redis 7 + Celery | Rate limiting, caching, async document ingestion & post-conversation memory extraction |
+| Vector Store | ChromaDB + LangChain text splitters | Document chunk embeddings with strict per-user metadata filtering |
+| Web Search | Tavily | Live web lookup with preserved titles, URLs, and inline citations |
+| Observability | LangSmith | Opt-in tracing for LLM calls, LangGraph execution, tools, and latency |
+
+---
+
+## Quick Start (Docker Compose)
+
+### 1. Configure Environment Variables
+
+Copy `.env.example` to `.env` at the repository root and set your secrets and API keys:
+
+```bash
+cp .env.example .env
+```
+
+Required variables to customize in `.env`:
+
+| Variable | Description |
+|---|---|
+| `JWT_SECRET_KEY` | Random secret (>= 32 chars) used to sign JWT tokens (`openssl rand -hex 32`) |
+| `POSTGRES_PASSWORD` | Strong password for PostgreSQL |
+| `LITELLM_MASTER_KEY` | Master key used **only** by LiteLLM Proxy and `litellm-init` |
+| `LITELLM_SALT_KEY` | Salt key for LiteLLM Proxy credential encryption |
+| `LITELLM_VIRTUAL_KEY` | Restricted application virtual key used by Backend & Celery (scoped to `nexus-*` aliases only) |
+| `GROQ_API_KEY` | Groq API key (passed **only** to LiteLLM Proxy) |
+| `TAVILY_API_KEY` | Tavily API key for web search tool |
+| `LANGSMITH_TRACING` | Set `true` to enable LangSmith tracing (`false` by default) |
+| `LANGSMITH_API_KEY` | LangSmith API key (when tracing is enabled) |
+| `LANGSMITH_PROJECT` | LangSmith project name (default: `nexus-ai-development`) |
+
+> **Security Note:** Never commit `.env` or `backend/.env`. Provider API keys (`GROQ_API_KEY`) and `LITELLM_MASTER_KEY` are never exposed to the frontend or the FastAPI backend.
+
+### 2. Start the Full Stack
+
+```bash
+docker compose up -d --build
+```
+
+Services started:
+- **Frontend UI**: http://localhost:3000
+- **Backend API & OpenAPI Docs**: http://localhost:8000 / http://localhost:8000/docs
+- **Internal-only services** (accessible only on `nexus-network`): `postgres`, `redis`, `chromadb`, `litellm`, `celery-worker`
+
+### 3. Database & Checkpoint Migrations
+
+`scripts/backend-entrypoint.sh` automatically runs Alembic migrations and initializes LangGraph PostgreSQL checkpoint tables on container startup. To run them manually:
+
+```bash
+# Run Alembic schema migrations
+docker compose exec backend alembic upgrade head
+
+# Verify/create LangGraph PostgreSQL checkpoint tables
+docker compose exec backend python /scripts/setup_checkpoints.py
+```
+
+---
+
+## Local Development (Without Full Docker)
+
+### Backend
+
+```bash
+cd backend
+uv venv .venv --python 3.12
+uv pip install --python .venv/bin/python -r requirements-dev.txt
+cp .env.example .env  # configure local Postgres/Redis/LiteLLM URLs
+
+# Run Alembic migrations and LangGraph checkpoint setup
+.venv/bin/alembic upgrade head
+.venv/bin/python ../scripts/setup_checkpoints.py
+
+# Start FastAPI server
+.venv/bin/uvicorn app.main:app --reload --port 8000
+
+# In a separate terminal, start the Celery worker
+.venv/bin/celery -A app.workers.celery_app worker --loglevel=info
+```
+
+### Frontend
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
+
+---
+
+## API Overview
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/v1/auth/register` | Register a new user account |
+| `POST` | `/api/v1/auth/login` | Authenticate and obtain JWT access token |
+| `GET` | `/api/v1/auth/me` | Fetch current authenticated user profile |
+| `GET` | `/api/v1/models` | List approved internal model aliases |
+| `POST` | `/api/v1/chat/stream` | Stream conversational agent response via SSE |
+| `GET` | `/api/v1/conversations` | List authenticated user's conversations |
+| `POST` | `/api/v1/conversations` | Create a conversation |
+| `GET` | `/api/v1/conversations/{id}` | Get conversation details and ordered messages |
+| `PATCH` | `/api/v1/conversations/{id}` | Rename or update conversation model alias |
+| `DELETE` | `/api/v1/conversations/{id}` | Delete a conversation |
+| `POST` | `/api/v1/documents/upload` | Upload PDF, DOCX, or TXT for async RAG ingestion |
+| `GET` | `/api/v1/documents` | List user's uploaded documents & processing status |
+| `GET` | `/api/v1/documents/{id}` | Get single document status & metadata |
+| `DELETE` | `/api/v1/documents/{id}` | Delete document, stored file, and vector embeddings |
+| `GET` | `/api/v1/memories` | List extracted persistent user memories |
+| `PATCH` | `/api/v1/memories/{id}` | Edit/correct a user memory |
+| `DELETE` | `/api/v1/memories/{id}` | Delete a user memory |
+| `GET` | `/api/v1/health` | Service health check (PostgreSQL, Redis, LiteLLM) |
+
+### SSE Event Types (`/api/v1/chat/stream`)
+
+- `message_start` — conversation ID, user message ID, model alias, title
+- `tool_start` — tool execution started (`call_id`, `tool_name`, `arguments`)
+- `tool_result` — tool execution completed (`call_id`, `tool_name`, `status`, `summary`, `duration_ms`)
+- `citation` — source metadata (`index`, `source_type`, `title`, `url` or `filename`/`page_number`, `snippet`)
+- `text_delta` — streamed assistant text chunk
+- `completion` — persisted assistant message summary
+- `error` — structured error code and safe user-facing message
+
+---
+
+## Testing & Code Quality
+
+### Backend Tests (Unit, Integration, Failure Scenarios)
+
+```bash
+cd backend
+.venv/bin/ruff check app tests
+.venv/bin/pytest -v
+```
+
+### Frontend Verification
+
+```bash
+cd frontend
+npm run typecheck
+npm run lint
+npm run build
+```
+
+---
+
+## Security Highlights
+
+- **Password & Session Security**: Argon2id password hashing (`pwdlib[argon2]`) + signed HS256 JWT tokens (`PyJWT`).
+- **Strict User Isolation**: Every repository query, LangGraph checkpoint thread ID (`user:<id>:conv:<id>`), and ChromaDB vector query (`where={"user_id": ...}`) enforces the authenticated user's identity from the verified JWT.
+- **LiteLLM Virtual Key Separation**: `GROQ_API_KEY` and `LITELLM_MASTER_KEY` stay strictly inside the gateway boundary; the backend uses only a restricted virtual key (`LITELLM_VIRTUAL_KEY`).
+- **Prompt Injection Defense**: Retrieved web results and document chunks are fenced inside `<untrusted_tool_output>` / `<untrusted_document_chunk>` tags with closing-tag escaping and explicit system prompt instructions to treat them as data only.
+- **Safe Tool Execution**: Calculator uses a strict bounded Python AST evaluator (never `eval`). Python Code Interpreter is **intentionally disabled in P0** because no isolated execution sandbox is provisioned.
+- **Secret Redaction**: Structured log filter automatically redacts Bearer tokens and API key prefixes (`sk-`, `gsk_`, `tvly-`, `lsv2_`).
+
+---
+
+## Known Limitations & Deferred Features (Beyond P0)
+
+- **Python Code Interpreter**: Disabled by default in P0 until a dedicated isolated sandbox (microVM / rootless ephemeral container) is deployed.
+- **Local ONNX Embeddings**: Default local RAG embeddings (`all-MiniLM-L6-v2` via ChromaDB ONNX) download ~80 MB on first ingestion inside the container; switch `EMBEDDING_PROVIDER=litellm` to use a remote embedding model through LiteLLM.
+- **Deferred to P1+**: Multi-agent orchestration, MCP client/server integrations, SQL agents, image generation, email/calendar integrations, human-in-the-loop approval workflows, and multi-region production hardening.

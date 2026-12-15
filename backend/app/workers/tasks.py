@@ -9,7 +9,6 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
-from app.core.logging import configure_logging
 from app.llm.gateway import LLMGateway
 from app.memory.manager import MemoryManager
 from app.observability.langsmith import configure_langsmith
@@ -21,7 +20,6 @@ logger = logging.getLogger(__name__)
 
 async def _run_document_ingestion(document_id: str) -> str:
     settings = get_settings()
-    configure_logging(settings.log_level)
     configure_langsmith(settings)
 
     engine = create_async_engine(settings.database_url, pool_pre_ping=True)
@@ -40,7 +38,6 @@ async def _run_document_ingestion(document_id: str) -> str:
 
 async def _run_memory_extraction(user_id: str, conversation_id: str) -> dict[str, int]:
     settings = get_settings()
-    configure_logging(settings.log_level)
     configure_langsmith(settings)
 
     engine = create_async_engine(settings.database_url, pool_pre_ping=True)

@@ -20,8 +20,8 @@ alembic>=1.14.0
 psycopg[binary,pool]>=3.2.3
 
 # Cache & Background Jobs
-redis>=5.2.0,<6.0.0
-celery>=5.4.0,<6.0.0
+redis>=6.1.0,<8.0.0
+celery[redis]>=5.4.0,<6.0.0
 
 # LLM Gateway Client, Agent Orchestration & Observability
 # NOTE: No langchain-groq; all LLM traffic goes via LiteLLM OpenAI-compatible API.

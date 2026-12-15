@@ -268,10 +268,11 @@ ormsgpack==1.13.1
     # via langgraph-checkpoint
 overrides==7.7.0
     # via chromadb
-packaging==26.4
+packaging==26.3
     # via
     #   build
     #   huggingface-hub
+    #   kombu
     #   langchain-core
     #   langsmith
     #   onnxruntime
@@ -324,9 +325,7 @@ pydantic-settings==2.16.4
 pygments==2.21.0
     # via rich
 pyjwt==2.15.1
-    # via
-    #   -r requirements.txt
-    #   redis
+    # via -r requirements.txt
 pypdf==7.4.0
     # via -r requirements.txt
 pypika==0.51.1
@@ -351,8 +350,10 @@ pyyaml==6.0.5
     #   kubernetes
     #   langchain-core
     #   uvicorn
-redis==5.3.1
-    # via -r requirements.txt
+redis==7.4.1
+    # via
+    #   -r requirements.txt
+    #   kombu
 referencing==0.37.0
     # via
     #   jsonschema

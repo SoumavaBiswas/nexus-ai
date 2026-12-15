@@ -9,7 +9,7 @@ model_list:
   # Primary conversational model alias (required P0 alias)
   - model_name: nexus-chat
     litellm_params:
-      model: groq/llama-3.3-70b-versatile
+      model: groq/openai/gpt-oss-120b
       api_key: os.environ/GROQ_API_KEY
       timeout: 60
       max_retries: 2
@@ -18,7 +18,7 @@ model_list:
   # Fast model alias for lightweight tasks (classification, memory extraction, quick chat)
   - model_name: nexus-fast
     litellm_params:
-      model: groq/llama-3.1-8b-instant
+      model: groq/openai/gpt-oss-20b
       api_key: os.environ/GROQ_API_KEY
       timeout: 30
       max_retries: 2
@@ -27,7 +27,7 @@ model_list:
   # Reasoning-focused model alias
   - model_name: nexus-reasoning
     litellm_params:
-      model: groq/openai/gpt-oss-120b
+      model: groq/qwen/qwen3.8-27b
       api_key: os.environ/GROQ_API_KEY
       timeout: 90
       max_retries: 2
