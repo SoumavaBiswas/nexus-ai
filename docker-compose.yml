@@ -144,6 +144,7 @@ services:
       LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:-https://api.smith.langchain.com}
     volumes:
       - uploads_data:/app/uploads
+      - embedding_cache:/home/nexus/.cache
       - ./scripts:/scripts:ro
     ports:
       - "8000:8000"
@@ -194,6 +195,7 @@ services:
       LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:-https://api.smith.langchain.com}
     volumes:
       - uploads_data:/app/uploads
+      - embedding_cache:/home/nexus/.cache
     depends_on:
       postgres:
         condition: service_healthy
@@ -240,6 +242,7 @@ volumes:
   redis_data:
   chroma_data:
   uploads_data:
+  embedding_cache:
 
 networks:
   nexus-network:

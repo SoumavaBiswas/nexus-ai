@@ -34,9 +34,6 @@ RUN addgroup --system --gid 1001 nexus \
 
 USER nexus
 
-# Pre-cache ChromaDB local ONNX embedding model so first document ingestion/query is instant
-RUN python -c "from chromadb.utils.embedding_functions import DefaultEmbeddingFunction; DefaultEmbeddingFunction()(['warmup'])"
-
 EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

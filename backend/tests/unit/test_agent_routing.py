@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.agents.checkpointer import build_thread_id
 from app.agents.graph import route_after_classification
-from app.agents.nodes.classify_request import parse_classification_json
+from app.agents.nodes.classify_request import is_trivial_direct_chat, parse_classification_json
 
 
 def test_parse_classification_valid_json() -> None:
@@ -84,3 +84,11 @@ def test_checkpoint_thread_id_isolates_users() -> None:
     assert t1 != t2
     assert "user-1" in t1
     assert "conv-1" in t1
+
+
+def test_trivial_direct_chat_fast_path() -> None:
+    assert is_trivial_direct_chat("hey", []) is True
+    assert is_trivial_direct_chat("Hello!", []) is True
+    assert is_trivial_direct_chat("Thanks!", []) is True
+    assert is_trivial_direct_chat("hey", ["doc-1"]) is False
+    assert is_trivial_direct_chat("What is 2 + 2?", []) is False

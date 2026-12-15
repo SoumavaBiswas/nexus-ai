@@ -459,6 +459,12 @@ export default function ChatWorkspace() {
     } finally {
       abortControllerRef.current = null;
       setIsStreaming(false);
+      // Ensure the placeholder bubble never stays stuck on "Thinking..." if the stream ends early
+      setMessages((prev) =>
+        prev
+          .map((m) => (m.id === tempAssistantId ? { ...m, isStreaming: false } : m))
+          .filter((m) => !(m.id === tempAssistantId && !m.content && m.tool_calls.length === 0)),
+      );
     }
   };
 

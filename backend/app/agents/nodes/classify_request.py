@@ -74,6 +74,19 @@ def parse_classification_json(
     )
 
 
+_TRIVIAL_CHAT_RE = re.compile(
+    r"^(hi|hey|hello|yo|hola|sup|good\s+(morning|afternoon|evening)|thanks?|thank\s+you|ok|okay|cool|great|bye|goodbye)[!.,?\s]*$",
+    re.IGNORECASE,
+)
+
+
+def is_trivial_direct_chat(user_message: str, document_ids: list[str]) -> bool:
+    """Fast-path simple greetings/acknowledgements to skip an extra classifier LLM round-trip."""
+    if document_ids:
+        return False
+    return bool(_TRIVIAL_CHAT_RE.match(user_message.strip()))
+
+
 def make_classify_request_node(runtime: AgentRuntime):
     async def classify_request(state: AgentState) -> dict[str, Any]:
         max_calls = state.get("max_tool_calls", runtime.settings.agent_max_tool_calls)
@@ -84,11 +97,17 @@ def make_classify_request_node(runtime: AgentRuntime):
                 "planned_tool_calls": [],
             }
 
+        doc_ids = state.get("document_ids") or []
+        if is_trivial_direct_chat(state["user_message"], doc_ids):
+            return {
+                "intent": "chat",
+                "requires_tools": False,
+                "planned_tool_calls": [],
+            }
+
         tool_schemas = runtime.tool_registry.list_schemas()
         allowed_names = {schema["name"] for schema in tool_schemas}
 
-        # If specific document_ids are attached and document_search exists, hint strongly
-        doc_ids = state.get("document_ids") or []
         recent_snippet = state.get("conversation_history", [])[-4:]
         router_user_prompt = json.dumps(
             {

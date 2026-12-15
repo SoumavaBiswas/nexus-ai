@@ -310,7 +310,9 @@ export async function streamChatTurn(
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+    // Append first, then normalize CRLF (\r\n) from sse-starlette to LF (\n)
+    // so split \r / \n across TCP chunks never produces a double newline
+    buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, "\n");
 
     let boundary = buffer.indexOf("\n\n");
     while (boundary !== -1) {
@@ -321,8 +323,10 @@ export async function streamChatTurn(
     }
   }
 
-  const trailing = buffer.trim();
+  const trailing = buffer.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
   if (trailing) {
-    dispatchBlock(trailing);
+    for (const block of trailing.split("\n\n")) {
+      if (block.trim()) dispatchBlock(block.trim());
+    }
   }
 }
