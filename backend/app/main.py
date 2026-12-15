@@ -19,6 +19,8 @@ from app.core.middleware import RequestContextMiddleware
 from app.db.session import dispose_db_engine, init_db_engine
 from app.llm.gateway import LLMGateway
 from app.observability.langsmith import configure_langsmith
+from app.rag.vector_store import ChromaVectorStore
+from app.tools.bootstrap import build_default_tool_registry
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +37,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = cfg
         app.state.redis = create_redis_client(cfg)
         app.state.llm_gateway = LLMGateway(cfg)
+        app.state.vector_store = ChromaVectorStore(cfg)
+        app.state.tool_registry = build_default_tool_registry(cfg, app.state.vector_store)
+        app.state.document_task_dispatcher = None
 
         checkpointer_manager = create_checkpointer_manager(cfg)
         app.state.checkpointer_manager = checkpointer_manager
@@ -47,7 +52,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             app.state.checkpointer = None
 
-        app.state.tool_registry = None
         app.state.memory_retriever = None
         app.state.post_turn_hook = None
 

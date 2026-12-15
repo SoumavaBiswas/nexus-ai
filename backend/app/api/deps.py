@@ -1,4 +1,4 @@
-"""FastAPI dependency injection helpers for auth, database, cache, checkpointer, and LLM gateway."""
+"""FastAPI dependency injection helpers for auth, database, cache, checkpointer, RAG, and LLM gateway."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from app.core.security import decode_access_token
 from app.db.models.user import User
 from app.db.session import get_db
 from app.llm.gateway import LLMGateway
+from app.rag.vector_store import ChromaVectorStore
 from app.services.auth_service import AuthService
 
 _bearer_scheme = HTTPBearer(auto_error=False)
@@ -39,6 +40,18 @@ def get_redis_client(request: Request) -> RedisClient:
         client = RedisClient(get_settings().redis_url)
         request.app.state.redis = client
     return client
+
+
+def get_vector_store(request: Request) -> ChromaVectorStore:
+    store: ChromaVectorStore | None = getattr(request.app.state, "vector_store", None)
+    if store is None:
+        store = ChromaVectorStore(get_settings())
+        request.app.state.vector_store = store
+    return store
+
+
+def get_document_task_dispatcher(request: Request) -> Any:
+    return getattr(request.app.state, "document_task_dispatcher", None)
 
 
 def get_checkpointer(request: Request) -> Any:
