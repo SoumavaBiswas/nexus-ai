@@ -84,10 +84,19 @@ Required variables to customize in `.env`:
 docker compose up -d --build
 ```
 
-Services started:
-- **Frontend UI**: http://localhost:3000
-- **Backend API & OpenAPI Docs**: http://localhost:8000 / http://localhost:8000/docs
-- **Internal-only services** (accessible only on `nexus-network`): `postgres`, `redis`, `chromadb`, `litellm`, `celery-worker`
+#### Service Ports & Endpoints
+
+| Service | Host Port | Internal Docker Port / Endpoint | Exposure |
+|---|---|---|---|
+| **Frontend (Next.js)** | `3000` (`http://localhost:3000`) | `frontend:3000` | Public on localhost |
+| **Backend (FastAPI)** | `8000` (`http://localhost:8000`) | `backend:8000` (`/docs` for OpenAPI) | Public on localhost |
+| **LiteLLM Proxy** | *(not exposed)* | `litellm:4000` | Internal `nexus-network` only |
+| **PostgreSQL 16** | *(not exposed)* | `postgres:5432` | Internal `nexus-network` only |
+| **Redis 7** | *(not exposed)* | `redis:6379` | Internal `nexus-network` only |
+| **ChromaDB** | *(not exposed)* | `chromadb:8000` | Internal `nexus-network` only |
+| **Celery Worker** | *(none — queue consumer)* | Connects to `redis:6379` | Internal `nexus-network` only |
+| **LangSmith (Observability)** | **No local port** (Cloud SaaS) | `https://api.smith.langchain.com` (HTTPS / `443`) | External cloud service |
+| **Groq / Tavily** | **No local port** (Cloud APIs) | Outbound HTTPS (`443`) | External cloud services |
 
 ### 3. Database & Checkpoint Migrations
 
@@ -191,6 +200,26 @@ npm run build
 
 ---
 
+## Observability (LangSmith)
+
+LangSmith is **not** a local container and does **not** listen on a local port. By default, it is a managed cloud service accessed over HTTPS (port `443`):
+
+- **Trace ingestion endpoint**: `https://api.smith.langchain.com` (`LANGSMITH_ENDPOINT`)
+- **Web dashboard (view traces)**: https://smith.langchain.com
+
+To enable tracing, set these variables in `.env` and restart `backend` and `celery-worker`:
+
+```env
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=your_langsmith_api_key
+LANGSMITH_PROJECT=nexus-ai-development
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+```
+
+When `LANGSMITH_TRACING=false` (the default) or `LANGSMITH_API_KEY` is unset, tracing is safely disabled and does not block local development. If you run a **self-hosted** LangSmith instance, override `LANGSMITH_ENDPOINT` with your self-hosted API URL and port.
+
+---
+
 ## Security Highlights
 
 - **Password & Session Security**: Argon2id password hashing (`pwdlib[argon2]`) + signed HS256 JWT tokens (`PyJWT`).
@@ -205,5 +234,5 @@ npm run build
 ## Known Limitations & Deferred Features (Beyond P0)
 
 - **Python Code Interpreter**: Disabled by default in P0 until a dedicated isolated sandbox (microVM / rootless ephemeral container) is deployed.
-- **Local ONNX Embeddings**: Default local RAG embeddings (`all-MiniLM-L6-v2` via ChromaDB ONNX) download ~80 MB on first ingestion inside the container; switch `EMBEDDING_PROVIDER=litellm` to use a remote embedding model through LiteLLM.
+- **Local ONNX Embeddings**: Default local RAG embeddings (`all-MiniLM-L6-v2` via ChromaDB ONNX, ~79 MB) are pre-cached inside `backend/Dockerfile` at image build time for instant ingestion; switch `EMBEDDING_PROVIDER=litellm` to use a remote embedding model through LiteLLM.
 - **Deferred to P1+**: Multi-agent orchestration, MCP client/server integrations, SQL agents, image generation, email/calendar integrations, human-in-the-loop approval workflows, and multi-region production hardening.
