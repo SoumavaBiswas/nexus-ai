@@ -1,4 +1,4 @@
-# Nexus AI — P0 Conversational AI Platform
+# Nexus AI — Conversational AI Platform
 
 Nexus AI is a production-inspired, provider-independent conversational AI platform featuring LangGraph agent orchestration, LiteLLM model routing, Server-Sent Events (SSE) streaming, document RAG with citations, and structured persistent user memory.
 
