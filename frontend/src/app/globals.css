@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@import "highlight.js/styles/github-dark.css";
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #0b0d12;
+  color: #e6e9ef;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Clean scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #272c38;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3b4254;
+}
+
+/* Markdown typography inside assistant messages */
+.nexus-markdown {
+  line-height: 1.65;
+  font-size: 0.95rem;
+}
+
+.nexus-markdown p {
+  margin-bottom: 0.75rem;
+}
+
+.nexus-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.nexus-markdown ul,
+.nexus-markdown ol {
+  margin: 0.5rem 0 0.75rem 1.35rem;
+}
+
+.nexus-markdown ul {
+  list-style-type: disc;
+}
+
+.nexus-markdown ol {
+  list-style-type: decimal;
+}
+
+.nexus-markdown li {
+  margin-bottom: 0.25rem;
+}
+
+.nexus-markdown h1,
+.nexus-markdown h2,
+.nexus-markdown h3 {
+  font-weight: 600;
+  margin-top: 1.1rem;
+  margin-bottom: 0.45rem;
+  color: #f8fafc;
+}
+
+.nexus-markdown h1 {
+  font-size: 1.25rem;
+}
+
+.nexus-markdown h2 {
+  font-size: 1.1rem;
+}
+
+.nexus-markdown h3 {
+  font-size: 1rem;
+}
+
+.nexus-markdown blockquote {
+  border-left: 3px solid #3b82f6;
+  padding-left: 0.85rem;
+  color: #cbd5e1;
+  margin: 0.75rem 0;
+}
+
+.nexus-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.875rem;
+}
+
+.nexus-markdown th,
+.nexus-markdown td {
+  border: 1px solid #272c38;
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+}
+
+.nexus-markdown th {
+  background-color: #161a24;
+  font-weight: 600;
+}
+
+.nexus-markdown a {
+  color: #60a5fa;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.nexus-markdown a:hover {
+  color: #93c5fd;
+}
+
+.nexus-markdown :not(pre) > code {
+  background-color: #1c2230;
+  color: #e2e8f0;
+  padding: 0.12rem 0.35rem;
+  border-radius: 0.3rem;
+  font-size: 0.85em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.nexus-markdown pre code.hljs {
+  background: transparent;
+  padding: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
