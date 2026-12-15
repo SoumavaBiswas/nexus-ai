@@ -1,0 +1,61 @@
+# =============================================================================
+# Nexus AI — LiteLLM Proxy Gateway Configuration
+# =============================================================================
+# Provider access is centralized here. Application code communicates ONLY with
+# LiteLLM's OpenAI-compatible API using internal model aliases (e.g. nexus-chat).
+# Switching providers requires changing only this configuration and env vars.
+
+model_list:
+  # Primary conversational model alias (required P0 alias)
+  - model_name: nexus-chat
+    litellm_params:
+      model: groq/llama-3.3-70b-versatile
+      api_key: os.environ/GROQ_API_KEY
+      timeout: 60
+      max_retries: 2
+      stream_timeout: 60
+
+  # Fast model alias for lightweight tasks (classification, memory extraction, quick chat)
+  - model_name: nexus-fast
+    litellm_params:
+      model: groq/llama-3.1-8b-instant
+      api_key: os.environ/GROQ_API_KEY
+      timeout: 30
+      max_retries: 2
+      stream_timeout: 30
+
+  # Reasoning-focused model alias
+  - model_name: nexus-reasoning
+    litellm_params:
+      model: groq/openai/gpt-oss-120b
+      api_key: os.environ/GROQ_API_KEY
+      timeout: 90
+      max_retries: 2
+      stream_timeout: 90
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 2
+  timeout: 60
+  retry_after: 2
+  allowed_fails: 3
+  cooldown_time: 30
+  fallbacks:
+    - nexus-chat:
+        - nexus-fast
+    - nexus-reasoning:
+        - nexus-chat
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 60
+  num_retries: 2
+  set_verbose: false
+  redact_user_api_key_info: true
+  turn_off_message_logging: true
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/LITELLM_DATABASE_URL
+  store_model_in_db: false
+  disable_spend_logs: false
