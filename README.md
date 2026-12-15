@@ -200,26 +200,6 @@ npm run build
 
 ---
 
-## Observability (LangSmith)
-
-LangSmith is **not** a local container and does **not** listen on a local port. By default, it is a managed cloud service accessed over HTTPS (port `443`):
-
-- **Trace ingestion endpoint**: `https://api.smith.langchain.com` (`LANGSMITH_ENDPOINT`)
-- **Web dashboard (view traces)**: https://smith.langchain.com
-
-To enable tracing, set these variables in `.env` and restart `backend` and `celery-worker`:
-
-```env
-LANGSMITH_TRACING=true
-LANGSMITH_API_KEY=your_langsmith_api_key
-LANGSMITH_PROJECT=nexus-ai-development
-LANGSMITH_ENDPOINT=https://api.smith.langchain.com
-```
-
-When `LANGSMITH_TRACING=false` (the default) or `LANGSMITH_API_KEY` is unset, tracing is safely disabled and does not block local development. If you run a **self-hosted** LangSmith instance, override `LANGSMITH_ENDPOINT` with your self-hosted API URL and port.
-
----
-
 ## Security Highlights
 
 - **Password & Session Security**: Argon2id password hashing (`pwdlib[argon2]`) + signed HS256 JWT tokens (`PyJWT`).
