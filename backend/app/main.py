@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.agents.checkpointer import create_checkpointer_manager
 from app.api.router import api_router
 from app.cache.redis_client import create_redis_client
 from app.core.config import Settings, get_settings
@@ -34,10 +35,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = cfg
         app.state.redis = create_redis_client(cfg)
         app.state.llm_gateway = LLMGateway(cfg)
+
+        checkpointer_manager = create_checkpointer_manager(cfg)
+        app.state.checkpointer_manager = checkpointer_manager
+        try:
+            app.state.checkpointer = await checkpointer_manager.start()
+        except Exception as exc:
+            logger.warning(
+                "PostgreSQL checkpointer unavailable at startup (%s); running without checkpoint persistence.",
+                type(exc).__name__,
+            )
+            app.state.checkpointer = None
+
+        app.state.tool_registry = None
+        app.state.memory_retriever = None
+        app.state.post_turn_hook = None
+
         logger.info("Nexus AI backend started (env=%s)", cfg.app_env)
         try:
             yield
         finally:
+            await checkpointer_manager.stop()
             await app.state.llm_gateway.close()
             await app.state.redis.close()
             await dispose_db_engine()

@@ -1,8 +1,9 @@
-"""FastAPI dependency injection helpers for auth, database, cache, and LLM gateway."""
+"""FastAPI dependency injection helpers for auth, database, cache, checkpointer, and LLM gateway."""
 
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -38,6 +39,22 @@ def get_redis_client(request: Request) -> RedisClient:
         client = RedisClient(get_settings().redis_url)
         request.app.state.redis = client
     return client
+
+
+def get_checkpointer(request: Request) -> Any:
+    return getattr(request.app.state, "checkpointer", None)
+
+
+def get_tool_registry(request: Request) -> Any:
+    return getattr(request.app.state, "tool_registry", None)
+
+
+def get_memory_retriever(request: Request) -> Any:
+    return getattr(request.app.state, "memory_retriever", None)
+
+
+def get_post_turn_hook(request: Request) -> Any:
+    return getattr(request.app.state, "post_turn_hook", None)
 
 
 async def get_current_user(
